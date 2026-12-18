@@ -1,0 +1,80 @@
+
+import requests
+import pandas as pd
+from datetime import date, timedelta
+import os
+
+# Multiple cities with latitude and longitude
+cities = {
+    "Coimbatore": (11.0168, 76.9558),
+    "Chennai": (13.0827, 80.2707),
+    "Madurai": (9.9252, 78.1198),
+    "Bangalore": (12.9716, 77.5946),
+    "Mumbai": (19.0760, 72.8777)
+}
+
+all_data = []
+
+# Historical data period
+start_date = "2020-01-01"
+end_date = (date.today() - timedelta(days=5)).isoformat()
+
+for city, coordinates in cities.items():
+
+    latitude, longitude = coordinates
+
+    print(f"Downloading weather data for {city}...")
+
+    url = "https://archive-api.open-meteo.com/v1/archive"
+
+    params = {
+        "latitude": latitude,
+        "longitude": longitude,
+        "start_date": start_date,
+        "end_date": end_date,
+        "daily": [
+            "temperature_2m_mean",
+            "relative_humidity_2m_mean",
+            "precipitation_sum",
+            "wind_speed_10m_mean",
+            "pressure_msl_mean"
+        ],
+        "timezone": "Asia/Kolkata"
+    }
+
+    try:
+        response = requests.get(url, params=params, timeout=60)
+        response.raise_for_status()
+
+        data = response.json()["daily"]
+        city_df = pd.DataFrame(data)
+
+        city_df["city"] = city
+
+        all_data.append(city_df)
+
+        print(f"{city} data downloaded successfully!")
+
+    except requests.exceptions.RequestException as error:
+        print(f"Error downloading {city}: {error}")
+
+    except (KeyError, ValueError) as error:
+        print(f"Error processing {city}: {error}")
+
+if all_data:
+
+    final_df = pd.concat(all_data, ignore_index=True)
+
+    os.makedirs("dataset", exist_ok=True)
+
+    final_df.to_csv(
+        "dataset/weather_data.csv",
+        index=False
+    )
+
+    print("\nWeather dataset created successfully!")
+    print("Total records:", len(final_df))
+    print(final_df.head())
+
+else:
+    print("No weather data downloaded.")
