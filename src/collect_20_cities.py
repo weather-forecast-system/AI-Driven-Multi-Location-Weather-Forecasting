@@ -35,9 +35,9 @@ cities = {
     "Visakhapatnam": (17.6868, 83.2185)
 }
 
-# Collect the previous 7 days
+# Collect the previous 30 days
 end_date = date.today() - timedelta(days=1)
-start_date = end_date - timedelta(days=6)
+start_date = end_date - timedelta(days=29)
 
 url = "https://archive-api.open-meteo.com/v1/archive"
 
